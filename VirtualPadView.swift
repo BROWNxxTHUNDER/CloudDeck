@@ -6,7 +6,10 @@ struct VirtualPadView: View {
     @EnvironmentObject var model: AppModel
 
     @State private var mask = 0
-    @State private var lx = 0.0, ly = 0.0, rx = 0.0, ry = 0.0
+        @State private var lx = 0.0
+    @State private var ly = 0.0
+    @State private var rx = 0.0
+    @State private var ry = 0.0
 
     private func send() { model.web.setVirtual(mask: mask, lx, ly, rx, ry) }
 
