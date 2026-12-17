@@ -7,6 +7,26 @@ enum InjectedJS {
     static let source = #"""
 (function () {
   if (window.__cd) return;
+
+  // ---- pretend to be a Home Screen web app (Xbox refuses to stream otherwise)
+  try {
+    Object.defineProperty(navigator, 'standalone', { get: function () { return true; }, configurable: true });
+  } catch (e) {}
+  try {
+    var realMM = window.matchMedia.bind(window);
+    window.matchMedia = function (q) {
+      var r = realMM(q);
+      if (typeof q === 'string' && /display-mode\s*:\s*(standalone|fullscreen)/i.test(q)) {
+        return new Proxy(r, { get: function (t, p) {
+          if (p === 'matches') return true;
+          var v = t[p];
+          return typeof v === 'function' ? v.bind(t) : v;
+        } });
+      }
+      return r;
+    };
+  } catch (e) {}
+
   var post = function (o) {
     try { window.webkit.messageHandlers.cd.postMessage(o); } catch (e) {}
   };
