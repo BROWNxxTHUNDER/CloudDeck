@@ -1,0 +1,35 @@
+name: Build unsigned IPA
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate project
+        run: xcodegen generate
+      - name: Build
+        run: |
+          set +e
+          xcodebuild -project CloudDeck.xcodeproj -scheme CloudDeck \
+            -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build > build.log 2>&1
+          status=$?
+          if [ $status -ne 0 ]; then
+            grep -E "error:" build.log | sort -u | head -15 | while read -r line; do echo "::error::${line}"; done
+            exit $status
+          fi
+      - name: Package IPA
+        run: |
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/CloudDeck.app Payload/
+          zip -qry CloudDeck.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CloudDeck-unsigned-ipa
+          path: CloudDeck.ipa
